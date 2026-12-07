@@ -153,6 +153,7 @@
       "copied": "Copied",
       "viewLock": "View this lock",
       "sendAnother": "Send another payment",
+      "expiredRefundsLink": "Check your expired locks for refund",
       "errorPayee": "Choose who you're paying.",
       "errorRecipient": "Enter a valid Stellar address (starting with G or C).",
       "errorReference": "Enter a payment reference.",
@@ -280,6 +281,24 @@
       "createdLabel": "Created",
       "viewLink": "View and claim"
     },
+    "sender": {
+      "title": "Expired locks for refund",
+      "intro": "Connect the wallet you sent payments from to find expired locks that have not been refunded yet.",
+      "indexerDown": "Your locks can't be loaded right now. Try again in a minute.",
+      "connect": "Connect wallet",
+      "connectError": "Couldn't connect your wallet. Try again.",
+      "connectedAs": "Connected wallet",
+      "refresh": "Refresh",
+      "loading": "Reading your expired locks…",
+      "readFailed": "Your locks couldn't be read. Check your connection and try again.",
+      "empty": "No expired, unrefunded locks found for this wallet.",
+      "lockLabel": "Lock",
+      "recipientLabel": "Recipient",
+      "refundableLabel": "Refundable remainder",
+      "expiredLabel": "Expired",
+      "viewLink": "Review and refund",
+      "chainVerifyNote": "Opening a lock verifies live blockchain state before refunding."
+    },
     "attester": {
       "title": "Attester checks"
     },
@@ -374,6 +393,7 @@
       "generic": "Reading data from the network…",
       "locks": "Reading the lock from the network…",
       "payee": "Checking verified payees…",
+      "sender": "Reading your locks…",
       "verify": "Checking payment status on chain…"
     },
     "error": {

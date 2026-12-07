@@ -83,11 +83,24 @@ export const preflight = (params: PreflightParams): Promise<PreflightResult[]> =
 export const verifyReceipt = (ref: ReceiptRef): Promise<VerifyReceiptResult> =>
   sdk.verifyReceipt(kinlockConfig(), ref);
 
-export const getTransaction = async (txHash: string) => {
+function rpcServer(): rpc.Server {
   const config = kinlockConfig();
-  const server = new rpc.Server(config.rpcUrl, { allowHttp: config.allowHttp ?? false });
-  return server.getTransaction(txHash);
-};
+  return new rpc.Server(config.rpcUrl, { allowHttp: config.allowHttp ?? false });
+}
+
+export const getTransaction = async (txHash: string) => rpcServer().getTransaction(txHash);
+
+/** Latest ledger close time (Unix seconds) from Soroban RPC, or null if unavailable. */
+export async function latestLedgerTime(): Promise<bigint | null> {
+  try {
+    const ledger = await rpcServer().getLatestLedger();
+    const parsed = Number(ledger.closeTime);
+    if (!Number.isFinite(parsed) || parsed <= 0) return null;
+    return BigInt(Math.floor(parsed));
+  } catch {
+    return null;
+  }
+}
 
 export interface PollTxResult {
   status: "SUCCESS" | "FAILED";
@@ -105,7 +118,7 @@ export async function pollTransaction(
 ): Promise<PollTxResult> {
   const start = Date.now();
   const config = kinlockConfig();
-  const server = new rpc.Server(config.rpcUrl, { allowHttp: config.allowHttp ?? false });
+  const server = rpcServer();
 
   while (Date.now() - start < timeoutMs) {
     try {

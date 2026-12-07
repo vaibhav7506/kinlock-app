@@ -120,4 +120,26 @@ describe("lib/sdk", () => {
     });
     getTxSpy.mockRestore();
   });
+
+  it("latestLedgerTime returns bigint closeTime from Soroban RPC", async () => {
+    const { rpc } = await import("@stellar/stellar-sdk");
+    const spy = vi.spyOn(rpc.Server.prototype, "getLatestLedger").mockResolvedValue({
+      closeTime: "1790000000",
+    } as unknown as rpc.Api.GetLatestLedgerResponse);
+
+    expect(await lib.latestLedgerTime()).toBe(1_790_000_000n);
+    spy.mockRestore();
+  });
+
+  it("latestLedgerTime returns null when RPC fails or returns invalid closeTime", async () => {
+    const { rpc } = await import("@stellar/stellar-sdk");
+    const spy = vi
+      .spyOn(rpc.Server.prototype, "getLatestLedger")
+      .mockRejectedValueOnce(new Error("rpc down"))
+      .mockResolvedValueOnce({ closeTime: "0" } as unknown as rpc.Api.GetLatestLedgerResponse);
+
+    expect(await lib.latestLedgerTime()).toBeNull();
+    expect(await lib.latestLedgerTime()).toBeNull();
+    spy.mockRestore();
+  });
 });

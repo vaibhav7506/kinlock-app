@@ -22,6 +22,11 @@ export default async function Page() {
       <p className="mt-2">{t("pages.send.intro")}</p>
       {payees !== null ? <LagNotice lagging={lagging} /> : null}
       <Body payees={payees} />
+      <p className="mt-6 text-sm">
+        <a href="/sender" className="underline underline-offset-4">
+          {t("pages.send.expiredRefundsLink")}
+        </a>
+      </p>
       <SavedClaimLinks />
     </main>
   );

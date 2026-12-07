@@ -84,20 +84,23 @@ function indexerBase(): string {
     : window.location.origin;
 }
 
-/** A payee's locks, newest first, optionally narrowed to one state. Falls back to empty list if indexer can't be read. */
-export async function listLocks(
-  payeeId: string,
-  state?: (typeof LOCK_STATES)[number],
+async function fetchLocks(
+  params: Record<string, string>,
+  throwOnError: boolean,
 ): Promise<IndexedLock[]> {
   const base = indexerBase();
-  if (!base) return [];
+  if (!base) {
+    if (throwOnError) throw new Error("NEXT_PUBLIC_INDEXER_URL is not set");
+    return [];
+  }
   const all: IndexedLock[] = [];
   let before: string | null = null;
   try {
     do {
       const url = new URL("/locks", base);
-      url.searchParams.set("payee_id", payeeId);
-      if (state) url.searchParams.set("state", state);
+      for (const [key, value] of Object.entries(params)) {
+        url.searchParams.set(key, value);
+      }
       url.searchParams.set("limit", "100");
       if (before) url.searchParams.set("before", before);
       const response = await fetch(url);
@@ -107,10 +110,38 @@ export async function listLocks(
       before = page.next;
     } while (before);
     return all;
-  } catch {
+  } catch (error) {
+    if (throwOnError) throw error;
     return [];
   }
 }
+
+/** A payee's locks, newest first, optionally narrowed to one state. Falls back to empty list if indexer can't be read. */
+export async function listLocks(
+  payeeId: string,
+  state?: (typeof LOCK_STATES)[number],
+): Promise<IndexedLock[]> {
+  const params: Record<string, string> = { payee_id: payeeId };
+  if (state) params.state = state;
+  return fetchLocks(params, false);
+}
+
+/**
+ * A sender's locks, optionally narrowed to one state (display/discovery only; hard rule 3).
+ * Throws when the indexer cannot be reached so callers can render an error state.
+ */
+export async function listSenderLocks(
+  sender: string,
+  state?: (typeof LOCK_STATES)[number],
+): Promise<IndexedLock[]> {
+  const params: Record<string, string> = { sender };
+  if (state) params.state = state;
+  return fetchLocks(params, true);
+}
+
+/** Newest first, matching the indexer's own pagination order. */
+export const byNewest = (locks: IndexedLock[]): IndexedLock[] =>
+  [...locks].sort((a, b) => (BigInt(a.id) < BigInt(b.id) ? 1 : -1));
 
 /**
  * Finds the lock a pending send created, for a sender whose browser lost the tx hash
@@ -150,6 +181,28 @@ const HealthResponse = z.object({
   lastBatchAt: z.string().nullable(),
 });
 
+export interface IndexerHealth {
+  lagging: boolean;
+  lastBatchAt: string | null;
+}
+
+/**
+ * Indexer health summary: lag status plus `lastBatchAt` (display/reference only, hard rule 3).
+ * Defaults to lagging on any failure so a broken health check never hides real lag.
+ */
+export async function indexerHealth(): Promise<IndexerHealth> {
+  const url = publicConfig().NEXT_PUBLIC_INDEXER_URL;
+  if (!url) return { lagging: false, lastBatchAt: null };
+  try {
+    const response = await fetch(new URL("/health", url));
+    if (!response.ok) return { lagging: true, lastBatchAt: null };
+    const health = HealthResponse.parse(await response.json());
+    return { lagging: health.status !== "ok", lastBatchAt: health.lastBatchAt };
+  } catch {
+    return { lagging: true, lastBatchAt: null };
+  }
+}
+
 /**
  * Whether indexer-backed lists (payee/lock displays, never money-moving decisions) might be
  * stale. Never blocks anything: `preflight`'s blocking checks and every claim/release/refund read
@@ -158,13 +211,5 @@ const HealthResponse = z.object({
  * any failure, so a broken health check never silently hides a real lag.
  */
 export async function indexerLagging(): Promise<boolean> {
-  const url = publicConfig().NEXT_PUBLIC_INDEXER_URL;
-  if (!url) return false;
-  try {
-    const response = await fetch(new URL("/health", url));
-    if (!response.ok) return true;
-    return HealthResponse.parse(await response.json()).status !== "ok";
-  } catch {
-    return true;
-  }
+  return (await indexerHealth()).lagging;
 }

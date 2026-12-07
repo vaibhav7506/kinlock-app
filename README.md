@@ -26,6 +26,7 @@ A 25-second overview of the flow — lock USDC for a verified payee, the payee c
 | `/send` | Sender picks a payee, sets a schedule, sees preflight results, funds a lock, gets a claim link |
 | `/claim/[id]` | Payee verifies the reference against the on-chain `ref_hash`, then releases or declines |
 | `/locks/[id]` | Lock detail with refund, shown only when the contract allows it |
+| `/sender` | Sender view: connect a wallet, surface expired unrefunded locks from the indexer, and open `/locks/[id]` for chain-verified refund. |
 | `/r/[txHash]/[eventIndex]`, `/verify` | Receipts rebuilt from chain data. "Payment to verified payee" — nothing more |
 | `/payee` | Payee dashboard: connect a wallet, view and filter locks addressed to the payee, and open a lock's claim page. List data comes from the indexer; actions read chain state. |
 | `/attester` | Placeholder page; the read-only account-check tooling is not implemented yet (`M3-12`). |

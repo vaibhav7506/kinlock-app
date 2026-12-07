@@ -1,5 +1,7 @@
 import type { ClaimLinkParts } from "@kinlock/sdk";
-import type { IndexedLock, IndexedPayee } from "@/lib/indexer";
+import { byNewest, type IndexedLock, type IndexedPayee } from "@/lib/indexer";
+
+export { byNewest };
 
 /** Every payeeId this wallet is the payout address for (usually one, never assumed to be). */
 export const matchingPayeeIds = (payees: IndexedPayee[], address: string): string[] =>
@@ -33,7 +35,3 @@ export async function findByReference(
   const match = locks.find((l) => l.refHash === hash && l.id === parts.lockId.toString());
   return match ? { status: "found", lockId: match.id } : { status: "notFound" };
 }
-
-/** Newest first, matching the indexer's own pagination order. */
-export const byNewest = (locks: IndexedLock[]): IndexedLock[] =>
-  [...locks].sort((a, b) => (BigInt(a.id) < BigInt(b.id) ? 1 : -1));
